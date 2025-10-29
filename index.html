@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>melekkkkkk - Kalp Animasyonu (Kalıcı Efekt)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="Untitled-1.css"> 
+    
+    <style>
+        :root {
+            --main-color: 270; 
+            --main-hue-color: hsl(var(--main-color), 85%, 60%);
+            --glow-color: hsl(var(--main-color), 95%, 70%);
+        }
+        
+        #clickToStart {
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            z-index: 1000; 
+            background: rgba(0,0,0,0.9); 
+            color: var(--main-hue-color); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            font-family: 'Rubik', sans-serif; 
+            font-size: 30px; 
+            cursor: pointer; 
+            text-align: center; 
+            backdrop-filter: blur(8px); 
+            text-shadow: 0 0 15px var(--glow-color); 
+            transition: color 0.5s ease-out; 
+        }
+
+        .halo {
+            box-shadow: 0 0 200px 50px var(--main-hue-color);
+            transition: box-shadow 0.5s ease-out;
+        }
+
+        #centerText {
+            color: var(--main-hue-color);
+            text-shadow: 0 0 10px var(--glow-color);
+        }
+    </style>
+</head>
+<body onload="initializeSecondScreen()">
+
+    <audio id="backgroundMusic" loop>
+        <source src="Sekersiz-Imkansiz-Bir-Ask-Denir.mp3" type="audio/mpeg"> 
+        Tarayıcınız audio etiketini desteklemiyor.
+    </audio>
+    
+    <div id="clickToStart">
+        Başlamak ve müziği çalmak için herhangi bir yere tıklayın.
+    </div>
+
+    <div id="secondScreen">
+        <div class="halo" aria-hidden="true"></div>
+        <div class="text-wrap">
+            <div class="center-text" id="centerText">
+                melekkkkkk<br/>
+                <span class="sub" id="subText">❤</span>
+            </div>
+        </div>
+        <canvas id="canvas"></canvas>
+    </div>
+
+    <script>
+        let pulseTime = 0; 
+
+        function initializeSecondScreen() {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d', { alpha: true });
+            const root = document.documentElement;
+            
+            // Dinamik Renk Ayarları
+            let currentHue = 270; 
+            const saturation = 85;
+            const lightness = 60;
+            const BASE_SCALE_FACTOR = 38; 
+            
+            function getHslColor(h, s, l, a = 1) { 
+                return `hsla(${h}, ${s}%, ${l}%, ${a})`; 
+            }
+
+            function fit() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            fit();
+            window.addEventListener('resize', fit);
+
+            function heartFunction(t) {
+                const x = 16 * Math.pow(Math.sin(t), 3);
+                const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+                return { x, y };
+            }
+
+            class Comet {
+                constructor(target) {
+                    const side = Math.floor(Math.random() * 4);
+                    // Başlangıç konumu: Ekran kenarlarından başla
+                    if (side === 0) { this.x = Math.random() * canvas.width; this.y = -20; }
+                    else if (side === 1) { this.x = canvas.width + 20; this.y = Math.random() * canvas.height; }
+                    else if (side === 2) { this.x = Math.random() * canvas.width; this.y = canvas.height + 20; }
+                    else { this.x = -20; this.y = Math.random() * canvas.height; }
+
+                    this.targetX = target.x; this.targetY = target.y;
+                    this.size = 2 + Math.random() * 2;
+                    this.speed = 3 + Math.random() * 2; // Hızlı başlangıç
+                    
+                    // Hedefe doğru yönü hesapla
+                    const dx = this.targetX - this.x, dy = this.targetY - this.y;
+                    const d = Math.hypot(dx, dy) || 1;
+                    this.vx = dx / d * this.speed; 
+                    this.vy = dy / d * this.speed;
+                    
+                    this.arrived = false; // Parçacık ilk hedefine ulaştı mı?
+                    this.trail = [];
+                    this.maxTrail = 20 + Math.random() * 20;
+                    this.alpha = 1; // Şeffaflık sabit kalsın
+                    this.damping = 0.08; // Pürüzsüz takip katsayısı
+                }
+
+                update() {
+                    const dx = this.targetX - this.x;
+                    const dy = this.targetY - this.y;
+
+                    if (!this.arrived) {
+                        // 1. AŞAMA: Hedefe HIZLI GİT
+                        this.x += this.vx; 
+                        this.y += this.vy;
+                        
+                        // Hedefe yaklaştığında geçiş yap
+                        if (Math.hypot(dx, dy) < this.speed) { 
+                            this.arrived = true;
+                            this.x = this.targetX; 
+                            this.y = this.targetY;
+                            this.trail = []; // Kuyruğu sıfırla
+                        }
+                    } else {
+                        // 2. AŞAMA: Titreşimi PÜRÜZSÜZ TAKİP ET
+                        
+                        // Yumuşak Geçiş (Easing) Uygula: Titreşimi daha estetik takip etsin.
+                        this.vx = dx * this.damping;
+                        this.vy = dy * this.damping;
+
+                        this.x += this.vx; 
+                        this.y += this.vy;
+                    }
+
+                    // Kuyruk çizimi için pozisyon kaydetme
+                    this.trail.push({ x: this.x, y: this.y });
+                    if (this.trail.length > this.maxTrail) this.trail.shift();
+                }
+                
+                // Kaybolma mantığını tamamen kaldırdık, parçacık hep ekranda kalacak
+                draw(ctx, hue) {
+                    ctx.save();
+                    
+                    const cometColor = getHslColor(hue, saturation, lightness);
+                    const cometShadowColor = getHslColor(hue, 95, 70);
+                    
+                    // Kuyruk çizimi
+                    for (let i = 0; i < this.trail.length; i++) {
+                        const t = this.trail[i];
+                        ctx.globalAlpha = (i / this.trail.length) * 0.4; // Şeffaflık sabit
+                        ctx.fillStyle = cometColor;
+                        ctx.beginPath();
+                        ctx.arc(t.x, t.y, this.size * (i / this.trail.length), 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    // Başlangıç noktası/yıldız çizimi
+                    ctx.globalAlpha = this.alpha;
+                    ctx.fillStyle = cometColor;
+                    ctx.shadowBlur = 14;
+                    ctx.shadowColor = cometShadowColor;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.restore();
+                }
+            }
+
+            let cometCount = 250; 
+            let heartTargets = [];
+            
+            function genHeartTargets() {
+                heartTargets = [];
+                // Titreşim ritmi
+                const pulseScale = 1 + Math.sin(pulseTime * 0.03) * 0.05; 
+                const scale = Math.min(canvas.width, canvas.height) / (BASE_SCALE_FACTOR / pulseScale);
+                
+                for (let i = 0; i < cometCount; i++) {
+                    const t = (Math.PI * 2 / cometCount) * i;
+                    const p = heartFunction(t);
+                    heartTargets.push({
+                        x: canvas.width / 2 + p.x * scale,
+                        y: canvas.height / 2 - p.y * scale 
+                    });
+                }
+            }
+            
+            genHeartTargets();
+            window.addEventListener('resize', genHeartTargets);
+
+            let comets = [];
+            
+            function spawnComets() {
+                for (let i = 0; i < heartTargets.length; i++) {
+                    comets.push(new Comet(heartTargets[i]));
+                }
+            }
+            
+            spawnComets();
+
+            function animate() {
+                pulseTime++;
+                
+                currentHue = (currentHue + 0.15) % 360; 
+                root.style.setProperty('--main-color', currentHue);
+                
+                // Kalp Titreşimini Uygulamak İçin Hedefleri Her Karede Yeniden Hesapla
+                genHeartTargets(); 
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = comets.length - 1; i >= 0; i--) {
+                    
+                    if(heartTargets[i]) { 
+                        // Mevcut kalp pozisyonunu parçacığın yeni hedefi yap
+                        comets[i].targetX = heartTargets[i].x; 
+                        comets[i].targetY = heartTargets[i].y;
+                    }
+                    
+                    comets[i].update();
+                    comets[i].draw(ctx, currentHue);
+                    
+                    // Parçacıklar artık kaybolmadığı için diziden çıkarma işlemi gerekmiyor
+                }
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+
+            // Parçacık yenileme mantığı kaldırıldı, çünkü parçacıklar kaybolmuyor.
+            // Kalp bir kere oluşunca hep ekranda kalacak.
+            
+            // MÜZİK BAŞLATMA
+            const music = document.getElementById('backgroundMusic');
+            const clickToStartDiv = document.getElementById('clickToStart');
+
+            window.addEventListener('click', function handler() {
+                if (music.paused) {
+                    music.play().then(() => {
+                        if (clickToStartDiv) {
+                            clickToStartDiv.style.display = 'none';
+                        }
+                        window.removeEventListener('click', handler); 
+                    }).catch(error => {
+                        console.log("Müzik başlatılamadı:", error);
+                        if (clickToStartDiv) {
+                            clickToStartDiv.style.display = 'none'; 
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+</body>
+</html>

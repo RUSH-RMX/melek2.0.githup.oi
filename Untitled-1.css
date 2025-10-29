@@ -1,0 +1,127 @@
+/* CSS Değişkenleri Tanımlıyoruz */
+:root {
+    --main-color: 270; /* Başlangıç tonu (Mor) */
+    --sat: 85%;
+    --light: 60%;
+}
+
+/* Sadece İkinci Ekranın Stilleri (Kalp Animasyonu) */
+body {
+    font-family: 'Rubik', sans-serif;
+    height: 100vh;
+    background: linear-gradient(to bottom, #04081c, #0a0614); /* Koyu Arkaplan */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    overflow: hidden;
+    color: #fff;
+    margin: 0;
+    transition: background 2s ease-in-out;
+}
+
+/* Kalp Animasyonu Ekranı Stilleri */
+#secondScreen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    opacity: 1;
+}
+
+#canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    z-index: 1;
+}
+
+.text-wrap {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 45vmin;
+    text-align: center;
+}
+
+.center-text {
+    position: relative;
+    font-size: clamp(18px, 4vw, 48px);
+    /* Rengi dinamik HSL değişkeniyle al */
+    color: hsl(var(--main-color), var(--sat), var(--light));
+    letter-spacing: 0.02em;
+    z-index: 12;
+    line-height: 1.15;
+    opacity: 1;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+    /* Metin gölgesini başlangıçta HSL değişkenleriyle ayarla */
+    text-shadow:
+        0 0 10px hsla(var(--main-color), var(--sat), var(--light), 0.9),
+        0 0 30px hsla(var(--main-color), var(--sat), var(--light), 0.6);
+    -webkit-font-smoothing: antialiased;
+    backface-visibility: hidden;
+    align-self: center;
+    justify-self: center;
+    animation: text-shine 2.4s infinite alternate ease-in-out;
+}
+
+/* Metin Parlama Animasyonu (Renk artık değişkenlere bağlı) */
+@keyframes text-shine {
+    0% {
+        text-shadow: 0 0 10px hsla(var(--main-color), var(--sat), var(--light), 0.9);
+    }
+    100% {
+        text-shadow: 0 0 25px hsla(var(--main-color), var(--sat), var(--light), 1),
+                     0 0 40px hsla(var(--main-color), var(--sat), var(--light), 0.8);
+    }
+}
+
+.center-text .sub {
+    display: block;
+    font-size: 0.45em;
+    margin-top: 6px;
+    /* Alt metin rengi için hafif farklı bir ton kullan */
+    color: hsla(var(--main-color), 70%, 80%, 0.95);
+    text-shadow: 0 0 10px hsla(var(--main-color), 50%, 50%, 0.25);
+    opacity: 0.95;
+    letter-spacing: 0.06em;
+}
+
+.halo {
+    position: absolute;
+    width: 60vmin;
+    height: 60vmin;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) rotate(0deg);
+    border-radius: 50%;
+    /* Halo rengini dinamik değişkenlerle ayarla */
+    background: radial-gradient(closest-side,
+        hsla(var(--main-color), var(--sat), var(--light), 0.2),
+        hsla(var(--main-color), var(--sat), var(--light), 0.08) 40%, transparent 60%);
+    filter: blur(30px);
+    z-index: 8;
+    animation: halo-rotate 18s linear infinite;
+    mix-blend-mode: screen;
+    pointer-events: none;
+}
+
+@keyframes halo-rotate { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+/* Mobil Cihazlar için Uyarlamalar */
+@media (max-width: 600px) {
+    .halo { width: 70vmin; height: 70vmin; filter: blur(20px); }
+    .center-text { font-size: clamp(14px, 6vw, 38px); }
+    .text-wrap { max-width: 65vmin; }
+}
